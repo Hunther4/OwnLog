@@ -70,9 +70,8 @@ const SecurityService = {
         const remainingSec = Math.ceil((lockoutMs - Date.now()) / 1000);
         throw new Error(`Demasiados intentos. Espera ${remainingSec} segundos.`);
       }
-      // Lockout expired, reset
+      // Lockout expired: clear lockout timestamp but preserve attempts so backoff escalates
       await SecureStore.deleteItemAsync(PIN_LOCKOUT_KEY);
-      await SecureStore.setItemAsync(PIN_ATTEMPTS_KEY, '0');
     }
 
     const calculatedHash = await this.hashPin(pin, salt);

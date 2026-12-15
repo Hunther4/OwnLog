@@ -103,6 +103,28 @@ describe('SecurityService', () => {
       const isValid = await SecurityService.verifyPin(pin);
       expect(isValid).toBe(false);
     });
+
+    it('should escalate lockout duration after an expired lockout without resetting attempts', async () => {
+      const now = 1_700_000_000_000;
+      const dateSpy = jest.spyOn(Date, 'now').mockReturnValue(now);
+
+      (SecureStore.getItemAsync as jest.Mock)
+        .mockResolvedValueOnce('mock-salt') // pin_salt
+        .mockResolvedValueOnce('mock-hash') // pin_hash
+        .mockResolvedValueOnce(String(now - 1000)) // expired pin_lockout
+        .mockResolvedValueOnce('5'); // previous pin_attempts (5th failure triggered 30s)
+      (Crypto.digestStringAsync as jest.Mock).mockResolvedValue('wrong-hash');
+
+      await expect(SecurityService.verifyPin('wrong')).rejects.toThrow(
+        'Demasiados intentos fallidos. Cuenta bloqueada temporalmente.'
+      );
+
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('pin_lockout');
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith('pin_attempts', '6');
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith('pin_lockout', String(now + 60_000));
+
+      dateSpy.mockRestore();
+    });
   });
 
   describe('resetPinWithRecoveryKey (Task 2.4)', () => {
