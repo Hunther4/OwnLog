@@ -51,3 +51,12 @@ android/.gradle/
 # Keystores
 *.jks
 *.keystore
+
+# Local agent/tooling artifacts
+.atl/
+.commandcode/
+.engram/
+.opencodeignore
+openspec/
+sdd/
+AGENTS.md
